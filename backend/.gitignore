@@ -1,0 +1,9 @@
+node_modules/
+
+# Keep local credentials out of version control; retain the safe template.
+.env
+.env.*
+!.env.example
+
+*.log
+coverage/
