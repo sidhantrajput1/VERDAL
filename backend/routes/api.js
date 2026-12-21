@@ -6,10 +6,14 @@ const Razorpay = require('razorpay')
 const mongoose = require('mongoose')
 const multer = require('multer')
 const cloudinary = require('../config/cloudinary')
-const { User, Product, Order, Category, Coupon, Review, Cart, Newsletter, ContactMessage } = require('../models')
+const { User, Product, Order, Shipment, Category, Coupon, Review, Cart, Newsletter, ContactMessage } = require('../models')
 const { protect, optionalProtect, admin } = require('../middleware/authMiddleware')
 const { checkServiceability } = require('../services/shippingService')
-const { sendCodOrderNotifications, sendMerchantOrderNotifications } = require('../services/orderNotificationService')
+const {
+  sendCodOrderNotifications,
+  sendMerchantOrderNotifications,
+  sendTrackingNotifications,
+} = require('../services/orderNotificationService')
 const { calculateSupercoinQuote } = require('../services/supercoinService')
 const { refreshMembership } = require('../services/membershipService')
 const {
@@ -906,6 +910,7 @@ router.post('/payments/verify', async (req, res, next) => {
     return res.status(400).json({ message: 'Payment verification failed' })
   }
   const session = await mongoose.startSession()
+  let newlyConfirmed = false
   try {
     let order
     await session.withTransaction(async () => {
@@ -923,8 +928,12 @@ router.post('/payments/verify', async (req, res, next) => {
       order.razorpayPaymentId = paymentId
       await awardSupercoinsForOrder(order, session)
       await order.save({ session })
+      newlyConfirmed = true
     })
-    const notifications = await alertMerchantOfOrder(order)
+    const [notifications] = await Promise.all([
+      alertMerchantOfOrder(order),
+      newlyConfirmed ? sendTrackingNotifications(order, null, 'order_confirmed') : Promise.resolve(null),
+    ])
     res.json({ verified: true, order, notifications })
   } catch (error) { next(error) } finally {
     await session.endSession()
@@ -953,7 +962,12 @@ router.post('/payments/cancel', protect, async (req, res, next) => {
 })
 
 router.get('/orders/my', protect, async (req, res, next) => {
-  try { res.json(await Order.find({ user: req.user.id }).sort({ createdAt: -1 })) } catch (error) { next(error) }
+  try {
+    const orders = await Order.find({ user: req.user.id }).sort({ createdAt: -1 }).lean()
+    const shipmentOrders = await Shipment.distinct('order', { order: { $in: orders.map((order) => order._id) } })
+    const shipmentOrderIds = new Set(shipmentOrders.map(String))
+    res.json(orders.map((order) => ({ ...order, hasShipment: shipmentOrderIds.has(String(order._id)) })))
+  } catch (error) { next(error) }
 })
 
 router.get('/admin/orders', protect, admin, async (req, res, next) => {
@@ -1003,10 +1017,12 @@ router.patch('/admin/orders/:id/status', protect, admin, async (req, res, next) 
     if (!orderStatuses.includes(req.body?.status)) return res.status(400).json({ message: 'Select a valid order status.' })
     const session = await mongoose.startSession()
     let order
+    let newlyConfirmed = false
     try {
       await session.withTransaction(async () => {
         order = await Order.findById(req.params.id).session(session)
         if (!order) throw httpError('Order not found', 404)
+        newlyConfirmed = order.status === 'pending_confirmation' && ['placed', 'processing'].includes(req.body.status)
         if (req.body.status === 'cancelled' && order.paymentStatus === 'pending') {
           await refundSupercoinsForOrder(order, session)
         }
@@ -1027,6 +1043,7 @@ router.patch('/admin/orders/:id/status', protect, admin, async (req, res, next) 
     } finally {
       await session.endSession()
     }
+    if (newlyConfirmed) await sendTrackingNotifications(order, null, 'order_confirmed')
     res.json(order)
   } catch (error) { next(error) }
 })

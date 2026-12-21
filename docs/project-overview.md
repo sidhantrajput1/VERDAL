@@ -46,6 +46,8 @@ The backend and frontend have separate package manifests and are run independent
 - Dashboard revenue/order/customer/product metrics and recent orders.
 - Product, price/discount, variant/inventory, and image management.
 - Order search, details, filtering, and status updates.
+- Shipping queue and Shiprocket fulfillment actions, including package verification, courier/AWB assignment, labels, pickup requests, manifests, authenticated webhooks, tracking history, ETA, and cancellation where eligible.
+- Customer-owned tracking pages with verified order access, courier scans, and email/SMS milestone notifications when providers are configured.
 - Customer listing, coupon administration, and review moderation.
 
 ### Supporting services
@@ -73,14 +75,14 @@ The backend and frontend have separate package manifests and are run independent
 | MongoDB | Required for API operation |
 | Razorpay | Checkout code exists; production keys must be configured |
 | COD | Implemented; customer/merchant email and SMS depend on Resend/Twilio setup |
-| Shiprocket | Delivery serviceability check only; no shipment booking or live tracking |
+| Shiprocket | Admin fulfillment, on-demand tracking, and authenticated `x-api-key` webhooks are implemented; scheduled polling is not |
 | Google Maps | Optional; manual address entry works without a key |
 | WhatsApp | Opens a configured business chat/enquiry; manual order confirmation |
 | Browser notifications | Consent preference stored; no push delivery service |
 | Saved cards/wallet | Not stored by VERDEL; payment provider handles payment credentials |
 | Gift cards | Not configured |
 
-Order details currently display real VERDEL status transitions. Carrier AWB numbers and courier scan events are not fabricated or yet integrated.
+Order details display VERDEL status transitions. Carrier AWB and shipment scan events are stored separately and shown in admin shipment details after an on-demand tracking request.
 
 ## Run and validate
 
@@ -128,7 +130,7 @@ The following items are proposals based on known gaps and customer workflows. Th
 
 ### Priority 1: fulfillment reliability
 
-- Shiprocket shipment booking, AWB/courier storage, tracking API or webhook ingestion, and customer-facing live tracking.
+- Scheduled Shiprocket tracking refreshes, webhook health monitoring, and notification delivery retries.
 - Returns, exchanges, refund initiation, refund reconciliation, and inventory-restoration workflows.
 - Status-based customer notifications with delivery retries and admin audit history.
 
