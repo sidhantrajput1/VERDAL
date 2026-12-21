@@ -534,7 +534,7 @@ export function Account() {
                               </li>
                             ))}
                           </ol>
-                          {order.status === 'shipped' && <p className="account-tracking-note">Courier scan details are not available for this order yet.</p>}
+                          {order.hasShipment && <Link className="account-tracking-link" to={`/account/orders/${order._id}/tracking`}>View live shipment tracking</Link>}
                         </section>
                         <div className="account-order-details-grid">
                           <section>

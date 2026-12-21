@@ -291,7 +291,8 @@ h1, h2, p { margin-top: 0; }
 .account-order-timeline li strong { font-size: 12px; text-transform: capitalize; }
 .account-order-timeline li p { margin: 4px 0; color: #555; font-size: 11px; }
 .account-order-timeline li time { color: var(--muted); font-size: 10px; }
-.account-tracking-note { margin: 15px 0 0; padding: 10px 12px; background: #f7f8f5; color: #555; font-size: 11px; line-height: 1.5; }
+.account-tracking-link { display: inline-flex; min-height: 40px; align-items: center; margin-top: 16px; padding: 0 14px; border: 1px solid var(--green); color: var(--green); font-size: 12px; text-decoration: none; }
+.account-tracking-link:hover, .account-tracking-link:focus-visible { background: #f2f5f1; }
 .account-order-details-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 28px; padding-top: 20px; }
 .account-order-details-grid section { min-width: 0; }
 .account-order-details-grid section > p { overflow-wrap: anywhere; color: #555; line-height: 1.5; }
@@ -303,6 +304,39 @@ h1, h2, p { margin-top: 0; }
 .account-order-total p { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; color: #555; font-size: 11px; }
 .account-order-total p strong { color: var(--ink); }
 .account-order-total .account-order-grand-total { padding-top: 9px; border-top: 1px solid var(--border); color: var(--ink); font-size: 12px; font-weight: 600; }
+.order-tracking-page { max-width: 900px; min-height: 65vh; margin: 0 auto; padding: 54px 24px 80px; }
+.order-tracking-page > .eyebrow { color: var(--green); }
+.order-tracking-page h1 { margin: 6px 0 4px; font-family: var(--serif, Georgia, serif); font-size: clamp(30px,5vw,44px); }
+.order-tracking-page > p:not(.eyebrow) { color: var(--muted); font-size: 13px; }
+.order-tracking-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 10px 0 22px; }
+.order-tracking-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.order-tracking-summary, .order-tracking-history { border: 1px solid var(--border); background: white; }
+.order-tracking-current { display: flex; align-items: center; gap: 13px; padding: 20px; border-bottom: 1px solid var(--border); background: #f8f8f4; }
+.order-tracking-icon { flex: 0 0 40px; width: 40px; height: 40px; display: inline-grid; place-items: center; background: #eaf0eb; color: var(--green); }
+.order-tracking-current .eyebrow { margin: 0 0 4px; color: var(--muted); }
+.order-tracking-current h2 { margin: 0; font-size: 18px; text-transform: capitalize; }
+.order-tracking-current p:last-child { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.order-tracking-summary dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin: 0; padding: 20px; }
+.order-tracking-summary dl > div { min-width: 0; }
+.order-tracking-summary dt { margin-bottom: 5px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
+.order-tracking-summary dd { display: flex; align-items: center; gap: 5px; margin: 0; overflow-wrap: anywhere; font-size: 13px; }
+.order-tracking-summary dd a { display: inline-flex; align-items: center; gap: 5px; color: var(--green); }
+.order-tracking-history { margin-top: 18px; padding: 20px; }
+.order-tracking-section-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.order-tracking-section-heading .order-tracking-icon { width: 36px; height: 36px; flex-basis: 36px; }
+.order-tracking-section-heading .eyebrow { margin: 0 0 3px; color: var(--muted); }
+.order-tracking-section-heading h2 { margin: 0; font-size: 17px; }
+.order-tracking-history ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.order-tracking-history li { position: relative; display: grid; grid-template-columns: 16px minmax(0,1fr); gap: 12px; padding-bottom: 22px; }
+.order-tracking-history li:last-child { padding-bottom: 0; }
+.order-tracking-marker { position: relative; z-index: 1; width: 12px; height: 12px; margin-top: 3px; border: 2px solid #aeb8b0; background: white; }
+.order-tracking-history li:not(:last-child)::after { position: absolute; top: 14px; bottom: 0; left: 5px; width: 1px; background: var(--border); content: ""; }
+.order-tracking-history li.is-latest .order-tracking-marker { border-color: var(--green); background: var(--green); }
+.order-tracking-history li strong { font-size: 12px; text-transform: capitalize; }
+.order-tracking-history li p { margin: 4px 0; color: #555; font-size: 11px; line-height: 1.5; }
+.order-tracking-history li time { color: var(--muted); font-size: 10px; }
+.order-tracking-empty { margin: 0; padding: 12px; background: #f8f8f4; color: #555; font-size: 12px; line-height: 1.6; }
+.order-tracking-back-link { display: inline-flex; margin-top: 22px; color: var(--green); font-size: 12px; }
 .account-feature-note { min-height: 270px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; margin-top: 20px; padding: 28px; border: 1px solid var(--border); background: white; }
 .account-feature-note > svg { margin-bottom: 12px; color: var(--green); }
 .account-feature-note h2 { margin-bottom: 8px; font-family: var(--serif, Georgia, serif); font-size: 25px; }
@@ -1195,6 +1229,7 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 768px) {
   .admin-content { padding: 28px 20px; }
   .admin-heading h1 { font-size: 34px; }
+  .admin-shipping-package-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .admin-form-card { padding: 17px; }
   .admin-form-grid { gap: 12px; }
   .admin-stat-action { padding: 15px; }
@@ -1280,6 +1315,29 @@ h1, h2, p { margin-top: 0; }
 .admin-customers-table { min-width: 760px; }
 .admin-coupons-table { min-width: 850px; }
 .admin-inline-select { min-width: 150px; min-height: 36px; padding: 6px 8px; font-size: 11px; text-transform: capitalize; }
+.admin-shipping-filters { grid-template-columns: minmax(210px,1.8fr) minmax(180px,1fr); }
+.admin-shipping-table { min-width: 1750px; }
+.admin-shipping-actions { min-width: 190px; display: grid; gap: 6px; justify-items: start; }
+.admin-shipping-actions > button, .admin-shipping-link { min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 9px; font: inherit; font-size: 11px; white-space: nowrap; cursor: pointer; }
+.admin-shipping-link { text-decoration: none; }
+.admin-shipping-actions .danger { border-color: #dfc5c0; color: #875047; }
+.admin-shipping-courier-select { display: grid; width: 100%; gap: 6px; }
+.admin-shipping-courier-select select, .admin-shipping-package-fields input { width: 100%; min-height: 36px; padding: 7px 8px; border: 1px solid var(--border); background: white; color: var(--ink); font: inherit; font-size: 11px; }
+.admin-shipping-expanded { padding: 18px !important; background: #f9f8f5; }
+.admin-shipping-expanded h3 { margin: 0 0 8px; font-size: 14px; }
+.admin-shipping-expanded p { margin: 6px 0; color: #555; font-size: 11px; line-height: 1.55; }
+.admin-shipping-package-fields { display: grid; grid-template-columns: repeat(4,minmax(100px,160px)); gap: 10px; margin: 14px 0; }
+.admin-shipping-package-fields label { display: grid; gap: 5px; font-size: 11px; }
+.admin-shipping-note { color: var(--muted) !important; }
+.admin-shipping-tracking { margin-top: 12px; padding: 12px; border: 1px solid var(--border); background: white; }
+.admin-shipping-tracking h4 { margin: 0 0 8px; font-size: 12px; }
+.admin-status.status-created,
+.admin-status.status-awb_assigned,
+.admin-status.status-pickup_scheduled,
+.admin-status.status-manifest_ready,
+.admin-status.status-out_for_delivery { background: #edf3ec; color: #315d3b; }
+.admin-status.status-creation_failed,
+.admin-status.status-creation_uncertain { background: #f7e9e7; color: #9b4540; }
 .admin-status.status-pending,
 .admin-status.status-pending_payment,
 .admin-status.status-pending_confirmation { background: #f5f0e5; color: #80621f; }
@@ -1312,9 +1370,15 @@ h1, h2, p { margin-top: 0; }
 }
 @media (max-width: 560px) {
   .admin-management-filters, .admin-coupon-form-grid { grid-template-columns: 1fr; }
+  .admin-shipping-package-fields { grid-template-columns: 1fr 1fr; }
   .admin-coupon-form-actions { flex-wrap: wrap; }
   .admin-coupon-form-actions > button { flex: 1 1 42%; justify-content: center; }
   .google-address-picker-actions { grid-template-columns: 1fr; }
+  .order-tracking-page { padding: 34px 16px 54px; }
+  .order-tracking-heading { align-items: flex-start; }
+  .order-tracking-heading .admin-secondary-button { flex: 0 0 auto; }
+  .order-tracking-summary dl { grid-template-columns: 1fr; gap: 14px; padding: 16px; }
+  .order-tracking-history { padding: 16px; }
   .google-address-picker-actions form { grid-template-columns: minmax(0,1fr) auto; }
   .google-address-map { height: 230px; }
   .account-address-form { padding: 17px; }

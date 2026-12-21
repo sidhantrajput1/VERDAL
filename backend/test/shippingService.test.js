@@ -1,6 +1,13 @@
 const assert = require('node:assert/strict')
 const { afterEach, test } = require('node:test')
-const { checkServiceability } = require('../services/shippingService')
+const {
+  assignAwb,
+  checkServiceability,
+  createShiprocketOrder,
+  getCourierOptions,
+  requestPickup,
+  trackByAwb,
+} = require('../services/shippingService')
 
 const configKeys = [
   'SHIPROCKET_EMAIL',
@@ -83,4 +90,97 @@ test('checks prepaid delivery with the configured pickup PIN and caches the auth
   })
   assert.equal(loginCount, 1)
   assert.equal(serviceabilityCount, 2)
+})
+
+test('creates a Shiprocket order, lists courier quotes, and assigns the selected courier AWB', async () => {
+  process.env.SHIPROCKET_EMAIL = 'api-user@example.test'
+  process.env.SHIPROCKET_PASSWORD = 'test-password'
+  process.env.SHIPROCKET_PICKUP_PINCODE = '201310'
+  process.env.SHIPROCKET_DEFAULT_WEIGHT_KG = '0.5'
+
+  global.fetch = async (input, options) => {
+    const url = new URL(input)
+    if (url.pathname.endsWith('/auth/login')) {
+      return { ok: true, status: 200, json: async () => ({ token: 'test-token' }) }
+    }
+
+    assert.equal(options.headers.Authorization, 'Bearer test-token')
+    if (url.pathname.endsWith('/orders/create/adhoc')) {
+      const payload = JSON.parse(options.body)
+      assert.equal(payload.order_id, 'VERDEL-1001')
+      assert.equal(payload.pickup_location, 'VERDEL Warehouse')
+      return { ok: true, status: 200, json: async () => ({ order_id: 123, shipment_id: 456 }) }
+    }
+
+    if (url.pathname.endsWith('/courier/serviceability/')) {
+      assert.equal(url.searchParams.get('order_id'), '123')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            available_courier_companies: [
+              { courier_company_id: 12, courier_name: 'Available Courier', rate: '75.5', estimated_delivery_days: '3' },
+              { courier_company_id: 13, courier_name: 'Blocked Courier', rate: 50, blocked: 1 },
+            ],
+          },
+        }),
+      }
+    }
+
+    if (url.pathname.endsWith('/courier/assign/awb')) {
+      assert.deepEqual(JSON.parse(options.body), { shipment_id: 456, courier_id: '12' })
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          response: { data: { awb_code: 'AWB-123', courier_company_id: 12, courier_name: 'Available Courier' } },
+        }),
+      }
+    }
+
+    if (url.pathname.endsWith('/courier/generate/pickup')) {
+      assert.deepEqual(JSON.parse(options.body), { shipment_id: [456] })
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 0, message: 'Pickup is unavailable' }),
+      }
+    }
+
+    if (url.pathname.endsWith('/courier/track/awb/AWB-123')) {
+      return { ok: true, status: 200, json: async () => ({ message: 'AWB was not found' }) }
+    }
+
+    assert.fail(`Unexpected Shiprocket API call: ${url.pathname}`)
+  }
+
+  const created = await createShiprocketOrder({
+    order_id: 'VERDEL-1001',
+    pickup_location: 'VERDEL Warehouse',
+  })
+  const couriers = await getCourierOptions(created.shiprocketOrderId)
+  const awb = await assignAwb({ shipmentId: created.shipmentId, courierId: couriers[0].courierId })
+
+  assert.equal(created.shiprocketOrderId, 123)
+  assert.equal(created.shipmentId, 456)
+  assert.deepEqual(couriers, [{
+    courierId: '12',
+    courierName: 'Available Courier',
+    rate: 75.5,
+    estimatedDeliveryDays: 3,
+    etd: null,
+  }])
+  assert.equal(awb.awbCode, 'AWB-123')
+  assert.equal(awb.courierName, 'Available Courier')
+  await assert.rejects(requestPickup(created.shipmentId), (error) => {
+    assert.equal(error.status, 502)
+    assert.equal(error.message, 'Pickup is unavailable')
+    return true
+  })
+  await assert.rejects(trackByAwb('AWB-123'), (error) => {
+    assert.equal(error.status, 502)
+    assert.equal(error.message, 'AWB was not found')
+    return true
+  })
 })

@@ -1,6 +1,10 @@
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
-const { sendCodOrderNotifications, sendMerchantOrderNotifications } = require('../services/orderNotificationService')
+const {
+  sendCodOrderNotifications,
+  sendMerchantOrderNotifications,
+  sendTrackingNotifications,
+} = require('../services/orderNotificationService')
 
 const configKeys = [
   'RESEND_API_KEY',
@@ -130,6 +134,41 @@ test('sends the store owner a detailed new-order email and a concise SMS alert',
     assert.equal(sms.get('To'), '+919876543210')
     assert.match(sms.get('Body'), /VR-789/)
     assert.match(sms.get('Body'), /₹1100/)
+  } finally {
+    global.fetch = originalFetch
+    restoreConfiguration(configuration)
+  }
+})
+
+test('sends customer shipment milestone updates through configured email and SMS providers', async () => {
+  const configuration = saveConfiguration()
+  const originalFetch = global.fetch
+  const requests = []
+  configureProviders()
+  global.fetch = async (url, options) => {
+    requests.push({ url, options })
+    return { ok: true, status: 200 }
+  }
+
+  try {
+    const notifications = await sendTrackingNotifications({
+      orderNumber: 'VR-TRACK-123',
+      buyer: { name: 'Test Customer', email: 'customer@example.com', mobile: '9876543210' },
+    }, {
+      courierName: 'Test Courier',
+      awbCode: 'AWB-123',
+    }, 'picked_up')
+
+    assert.deepEqual(notifications, {
+      email: { sent: true, configured: true },
+      sms: { sent: true, configured: true },
+    })
+    assert.equal(requests.length, 2)
+    const email = JSON.parse(requests.find((request) => request.url === 'https://api.resend.com/emails').options.body)
+    assert.match(email.text, /picked up your package/i)
+    assert.match(email.text, /AWB-123/)
+    const sms = new URLSearchParams(String(requests.find((request) => request.url.includes('Messages.json')).options.body))
+    assert.match(sms.get('Body'), /picked up your package/i)
   } finally {
     global.fetch = originalFetch
     restoreConfiguration(configuration)

@@ -63,6 +63,7 @@ The API defaults to the Vite `/api` proxy/base URL unless `VITE_API_URL` is set.
 ### Account
 
 - Profile editing, five-day session expiry, saved addresses, map picker when configured, and order history/detail panels.
+- Branded customer shipment-tracking page with actual VERDEL order milestones, courier scans, AWB, current status, last update, and estimated delivery where provided.
 - Order details include products, address, payment state, totals/discounts, and a timeline of persisted VERDEL status changes.
 - Supercoin wallet balance, membership eligibility/expiry, and notification consent are shown.
 - Payment credentials are not stored in the VERDEL profile.
@@ -73,6 +74,7 @@ The API defaults to the Vite `/api` proxy/base URL unless `VITE_API_URL` is set.
 - Dashboard metrics and recent orders.
 - Product management for pricing, discounts, variants, images, stock, and active/draft status.
 - Order lookup/filtering and fulfillment status updates.
+- Shipping queue with PIN/status filters, verified package details, courier selection/AWB assignment, label and manifest links, pickup requests, tracking refresh/history, courier-page links, ETA, and eligible shipment cancellation.
 - Coupon creation/editing/activation, customer listing, and review moderation.
 - Admin routes require a signed-in account with the administrator role.
 
@@ -95,7 +97,7 @@ Only public browser-safe values belong in `VITE_*` variables. Never put private 
 
 ## Current limitations
 
-- Order timelines show VERDEL order-status changes, not live courier scan events.
+- Shipment pages show stored courier updates and refresh them periodically. Customer tracking requires signing in to the account that owns the order.
 - Saved cards/wallet and gift cards are informational/placeholder account sections; payment methods are handled by Razorpay.
 - Browser notification consent is saved, but push notifications are not delivered.
 - Some offers may be provider/configuration dependent, such as Google Maps or WhatsApp.

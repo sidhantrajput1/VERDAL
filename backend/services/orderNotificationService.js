@@ -128,4 +128,48 @@ async function sendMerchantOrderNotifications(order) {
   return { email, sms }
 }
 
-module.exports = { sendCodOrderNotifications, sendMerchantOrderNotifications }
+const trackingMessages = {
+  order_confirmed: 'Your order has been confirmed.',
+  shipment_booked: 'A courier shipment has been booked for your order.',
+  picked_up: 'The courier has picked up your package.',
+  out_for_delivery: 'Your package is out for delivery.',
+  delivered: 'Your package has been delivered.',
+  exception: 'The courier reported an exception with your delivery. Please contact VERDEL support if you need help.',
+}
+
+async function sendTrackingNotifications(order, shipment, milestone) {
+  const message = trackingMessages[milestone]
+  if (!message) throw new Error('Unsupported tracking notification milestone.')
+  const details = [
+    `Hi ${order.buyer.name},`,
+    '',
+    message,
+    `VERDEL order: ${order.orderNumber}`,
+    shipment?.courierName ? `Courier: ${shipment.courierName}` : '',
+    shipment?.awbCode ? `AWB: ${shipment.awbCode}` : '',
+    '',
+    'Thank you for choosing VERDEL.',
+  ].filter(Boolean).join('\n')
+  const sendSafely = async (channel, send) => {
+    try {
+      return await send()
+    } catch (error) {
+      console.error(`Order ${channel} tracking notification failed for ${order.orderNumber}:`, error.message)
+      return { sent: false, configured: true }
+    }
+  }
+  const [email, sms] = await Promise.all([
+    sendSafely('email', () => sendEmail({
+      to: order.buyer.email,
+      subject: `VERDEL update for order ${order.orderNumber}`,
+      text: details,
+    })),
+    sendSafely('SMS', () => sendSms({
+      to: order.buyer.mobile,
+      message: details,
+    })),
+  ])
+  return { email, sms }
+}
+
+module.exports = { sendCodOrderNotifications, sendMerchantOrderNotifications, sendTrackingNotifications }

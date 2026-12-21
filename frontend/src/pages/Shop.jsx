@@ -13,6 +13,8 @@ const categories = [
 ]
 const sizes = ['S', 'M', 'L', 'XL']
 const colors = ['Black', 'Beige', 'Forest Green', 'Off-White']
+const MIN_PRICE = 49
+const MAX_PRICE = 3999
 
 function FilterChips({ searchParams, update }) {
   const chips = []
@@ -26,9 +28,9 @@ function FilterChips({ searchParams, update }) {
       chips.push({ key, value, label: value })
     }
   }
-  const low = Number(searchParams.get('minPrice') || 399)
-  const high = Number(searchParams.get('maxPrice') || 799)
-  if (low !== 399 || high !== 799) chips.push({ key: 'price', value: '', label: `₹${low}–₹${high}` })
+  const low = Number(searchParams.get('minPrice') || MIN_PRICE)
+  const high = Number(searchParams.get('maxPrice') || MAX_PRICE)
+  if (low !== MIN_PRICE || high !== MAX_PRICE) chips.push({ key: 'price', value: '', label: `₹${low}–₹${high}` })
   return chips.length ? (
     <div className="active-filter-chips" aria-label="Active filters">
       {chips.map((chip) => <button key={`${chip.key}-${chip.value}`} onClick={() => update(chip.key, chip.value, true)}>{chip.label}<X size={13} /></button>)}
@@ -42,8 +44,8 @@ export default function Shop() {
   const category = searchParams.get('category') || ''
   const selectedSizes = (searchParams.get('size') || '').split(',').filter(Boolean)
   const selectedColors = (searchParams.get('color') || '').split(',').filter(Boolean)
-  const minPrice = Number(searchParams.get('minPrice') || 399)
-  const maxPrice = Number(searchParams.get('maxPrice') || 799)
+  const minPrice = Number(searchParams.get('minPrice') || MIN_PRICE)
+  const maxPrice = Number(searchParams.get('maxPrice') || MAX_PRICE)
   const sort = searchParams.get('sort') === 'new' ? 'newest' : (searchParams.get('sort') || 'newest')
   const page = Math.max(1, Number(searchParams.get('page') || 1))
   const search = searchParams.get('search') || ''
@@ -148,8 +150,8 @@ export default function Shop() {
       <div className="filter-group price-filter-group">
         <h3>Price Range</h3>
         <p>₹{minPrice} – ₹{maxPrice}</p>
-        <label>Minimum price <input aria-label="Minimum price" type="range" min="399" max={maxPrice} step="50" value={minPrice} onChange={(event) => update('minPrice', event.target.value)} /></label>
-        <label>Maximum price <input aria-label="Maximum price" type="range" min={minPrice} max="799" step="50" value={maxPrice} onChange={(event) => update('maxPrice', event.target.value)} /></label>
+        <label>Minimum price <input aria-label="Minimum price" type="range" min={MIN_PRICE} max={maxPrice} step="50" value={minPrice} onChange={(event) => update('minPrice', event.target.value)} /></label>
+        <label>Maximum price <input aria-label="Maximum price" type="range" min={minPrice} max={MAX_PRICE} step="50" value={maxPrice} onChange={(event) => update('maxPrice', event.target.value)} /></label>
       </div>
       <button className="clear-filters-button" onClick={clearFilters}>Clear All Filters</button>
       <button className="button primary apply-filters-button" onClick={() => setFiltersOpen(false)}>Show {pagination.total} Products</button>

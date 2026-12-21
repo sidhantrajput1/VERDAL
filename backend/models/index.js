@@ -153,6 +153,60 @@ orderSchema.pre('save', function recordOrderStatus() {
 })
 orderSchema.index({ user: 1, status: 1, paymentStatus: 1, deliveredAt: 1, createdAt: 1 })
 
+const shipmentAddressSchema = new mongoose.Schema({
+  name: String,
+  phone: String,
+  email: String,
+  address: String,
+  address2: String,
+  city: String,
+  state: String,
+  country: { type: String, default: 'India' },
+  pinCode: String,
+}, { _id: false })
+
+const shipmentSchema = new mongoose.Schema({
+  order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true, unique: true },
+  shiprocketOrderId: Number,
+  shipmentId: { type: Number, unique: true, sparse: true },
+  awbCode: String,
+  courierName: String,
+  courierId: String,
+  pickupAddress: String,
+  deliveryAddress: { type: shipmentAddressSchema, required: true },
+  packageWeight: { type: Number, required: true, min: 0.01 },
+  packageLength: { type: Number, required: true, min: 0.5 },
+  packageBreadth: { type: Number, required: true, min: 0.5 },
+  packageHeight: { type: Number, required: true, min: 0.5 },
+  shippingCharges: { type: Number, min: 0, default: 0 },
+  labelUrl: String,
+  manifestUrl: String,
+  trackingUrl: String,
+  shiprocketCreatedAt: Date,
+  awbAssignedAt: Date,
+  pickupScheduledAt: Date,
+  estimatedDeliveryAt: Date,
+  lastTrackingAt: Date,
+  lastTrackingEventAt: Date,
+  currentTrackingStatus: String,
+  trackingNotificationMilestones: [String],
+  shipmentStatus: {
+    type: String,
+    enum: ['creating', 'creation_failed', 'creation_uncertain', 'created', 'awb_assigned', 'pickup_scheduled', 'manifest_ready', 'shipped', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled'],
+    default: 'creating',
+  },
+  trackingEvents: [{
+    eventId: String,
+    status: String,
+    activity: String,
+    location: String,
+    occurredAt: Date,
+  }],
+  lastError: String,
+}, { timestamps: true })
+shipmentSchema.index({ shipmentStatus: 1, createdAt: -1 })
+shipmentSchema.index({ awbCode: 1 }, { sparse: true })
+
 const categorySchema = new mongoose.Schema({
   name: { type: String, required: true, unique: true },
   slug: { type: String, required: true, unique: true, lowercase: true },
@@ -208,6 +262,7 @@ module.exports = {
   User: mongoose.model('User', userSchema),
   Product: mongoose.model('Product', productSchema),
   Order: mongoose.model('Order', orderSchema),
+  Shipment: mongoose.model('Shipment', shipmentSchema),
   Category: mongoose.model('Category', categorySchema),
   Coupon: mongoose.model('Coupon', couponSchema),
   Review: mongoose.model('Review', reviewSchema),

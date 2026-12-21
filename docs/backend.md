@@ -39,6 +39,7 @@ Mongoose models are declared in `backend/models/index.js`:
 - **User** — account identity, bcrypt-hashed password, addresses, wishlist references, notification consent, Supercoin balance, and membership state.
 - **Product** — catalog content, regular/sale pricing, images, categories, sizes, colors, per-color/per-size inventory, and product metadata.
 - **Order** — order and buyer snapshots, line items, delivery address, price/discount/payment information, coupon codes, order status and timestamped status history. Orders are separate documents linked to a customer through `user`; they are not embedded in the User document.
+- **Shipment** — one shipment per order, Shiprocket identifiers, courier/AWB details, address and package snapshot, label/manifest/tracking URLs, shipment status, tracking events, and the last provider error.
 - **Category**, **Coupon**, **Review**, **Cart**, **Newsletter**, and **ContactMessage** — supporting catalog, promotion, shopping, and customer-contact records.
 
 ## Implemented capabilities
@@ -77,7 +78,9 @@ Mongoose models are declared in `backend/models/index.js`:
 ### Notifications and shipping checks
 
 - Customer COD confirmation and merchant new-order alerts support email (Resend) and SMS (Twilio), subject to environment configuration and valid recipients.
-- Shiprocket serviceability checks can validate delivery PIN codes and return available courier count/fastest estimated days.
+- Shiprocket serviceability checks validate delivery PIN codes. Admins can create Shiprocket orders, choose an available courier, assign an AWB, request pickup, generate labels/manifests, refresh tracking, and cancel eligible shipments. Tracking updates are merged from on-demand API refreshes and authenticated Shiprocket webhooks.
+- Customer tracking is restricted to the signed-in order owner. Shipment history stores courier scan labels, activity, locations, provider timestamps, estimated delivery, and deduplicated event IDs.
+- Order confirmation and shipment milestones use the configured email/SMS providers. Notification delivery is best-effort; unavailable or failed providers are logged.
 - Product reviews require a delivered purchase; admins can moderate submitted reviews.
 - Newsletter signup and contact-form submissions are persisted; admins can review contact messages.
 
@@ -92,7 +95,7 @@ All API routes are mounted under `/api`.
 | Catalog | `GET /api/categories`, `GET /api/products`, `GET /api/products/:slug` |
 | Checkout/payments | `POST /api/orders/quote`, `POST /api/orders`, `POST /api/payments/verify`, `POST /api/payments/cancel` |
 | Customer data | `GET /api/orders/my`, `/api/cart`, `/api/wishlist` |
-| Shipping | `GET /api/serviceability/:pinCode` |
+| Shipping | `GET /api/serviceability/:pinCode`, `GET /api/orders/:orderId/tracking`, `POST /api/webhooks/shiprocket`; admin `/api/admin/shipments` routes for booking, courier/AWB, label, pickup, manifest, tracking refresh/history, and cancellation |
 | Coupons/reviews/newsletter | `/api/coupons/available`, product review routes, `POST /api/newsletter` |
 | Admin | Dashboard stats, products, orders, customers, coupons, reviews, and contact messages |
 
@@ -107,7 +110,7 @@ Use the corresponding variables in `backend/.env.example`:
 - **Razorpay:** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`.
 - **Email/SMS:** `RESEND_API_KEY`, `ORDER_EMAIL_FROM`, order notification recipients, and Twilio credentials.
 - **WhatsApp:** `WHATSAPP_BUSINESS_NUMBER`.
-- **Shiprocket serviceability:** account credentials, pickup PIN, and default weight.
+- **Shiprocket:** `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_PICKUP_PINCODE`, `SHIPROCKET_PICKUP_LOCATION`, `SHIPROCKET_DEFAULT_WEIGHT_KG`, and `SHIPROCKET_WEBHOOK_TOKEN`. Configure the webhook token in Shiprocket as the `x-api-key` security token. Pickup location must exactly match a configured location. Credentials and webhook token are backend-only.
 - **Cloudinary:** cloud name and API credentials for product image uploads.
 
 Missing optional provider credentials produce an explicit unavailable/configuration response; they do not enable a fake successful integration.
@@ -122,7 +125,8 @@ Missing optional provider credentials produce an explicit unavailable/configurat
 
 ## Current limitations
 
-- Shiprocket is used for serviceability checks only. Shipment creation, AWB storage, carrier polling/webhooks, and live courier scans are not implemented.
+- Shipment booking uses backend Shiprocket API calls. Online orders must be paid; COD orders must be confirmed. Admins verify package dimensions/weight before booking. A unique local shipment per order prevents duplicate booking. Timed-out/uncertain Shiprocket order creation is held for manual reconciliation rather than blindly retried.
+- The order status changes to `shipped` only after courier tracking confirms handoff/movement, not merely when a pickup is requested. Admins can refresh tracking on demand; customer pages refresh stored data periodically. Webhooks use Shiprocket's documented `x-api-key` token mechanism, and are unavailable until a backend token is configured.
 - Customer browser-notification preference/consent is stored, but a push-delivery service is not configured.
 - Email and SMS depend on correctly configured provider accounts and sender/recipient details.
 - Payment methods and provider credentials must be configured for a production deployment.
@@ -131,7 +135,7 @@ Missing optional provider credentials produce an explicit unavailable/configurat
 
 These are future candidates, not current functionality or scheduled commitments:
 
-1. Integrate carrier shipment creation and live tracking events (including AWB/courier references and webhook verification).
+1. Add scheduled tracking refreshes and webhook health monitoring.
 2. Add a durable notification queue with retries, delivery logs, and order-status email/SMS updates.
 3. Implement secure push delivery with subscription lifecycle management and consent enforcement.
 4. Add controlled coupon-redemption records, expiry/release rules for abandoned checkouts, and audit history.

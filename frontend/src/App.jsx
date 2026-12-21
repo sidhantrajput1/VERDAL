@@ -9,6 +9,7 @@ import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
 import Auth from './pages/Auth'
 import Admin from './pages/Admin'
+import OrderTracking from './pages/OrderTracking'
 import { About, Account, Contact, NotificationConsentPrompt, SizeGuide, Wishlist } from './pages/InfoPages'
 import PolicyPage from './pages/PolicyPage'
 
@@ -26,6 +27,7 @@ function AppContent() {
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/account/orders/:orderId/tracking" element={<OrderTracking />} />
         <Route path="/auth" element={<Auth />} />
         <Route path="/wishlist" element={<Wishlist />} />
         <Route path="/size-guide" element={<SizeGuide />} />
